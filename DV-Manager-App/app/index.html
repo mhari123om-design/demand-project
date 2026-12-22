@@ -296,13 +296,48 @@
     </div>
 
     <div class="nav no-print">
-      <button id="navVoucher" class="active" onclick="showTab('voucher')">DV Maker</button>
-      <button id="navRegister" onclick="showTab('register')">DV Register / Monitoring</button>
-      <button id="navSettings" onclick="showTab('settings')">Settings / Database</button>
+      <button id="navDashboard" onclick="goPage('dashboard')">Dashboard</button>
+      <button id="navVoucher" onclick="goPage('voucher')">DV Maker</button>
+      <button id="navRegister" onclick="goPage('register')">DV Register / Monitoring</button>
+      <button id="navSettings" onclick="goPage('settings')">Settings / Database</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboardView">
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-h">
+            <h2>Welcome to DV Manager</h2>
+            <span class="pill ok">Secure Workspace</span>
+          </div>
+          <div class="card-b">
+            <p class="muted" style="margin-top:0;">Manage disbursement vouchers from start to finish — create, mark, track, print, and export in one professional workspace.</p>
+            <div class="row" style="margin:14px 0 18px;">
+              <button class="primary" onclick="goPage('voucher')">+ Create New DV</button>
+              <button onclick="goPage('register')">Open DV Register</button>
+              <button onclick="goPage('settings')">Open Settings</button>
+            </div>
+            <div class="summary">
+              <div class="mini"><div class="k">Quick Action</div><div class="v" style="font-size:16px;">Make & Print DV</div><div class="small muted">Auto number, total, amount in words.</div></div>
+              <div class="mini"><div class="k">Quick Action</div><div class="v" style="font-size:16px;">Track Checks</div><div class="small muted">Monitor outstanding and cleared checks.</div></div>
+              <div class="mini"><div class="k">Quick Action</div><div class="v" style="font-size:16px;">Download Summary</div><div class="small muted">Export CSV summary anytime.</div></div>
+              <div class="mini"><div class="k">Quick Action</div><div class="v" style="font-size:16px;">Secure Access</div><div class="small muted">Local or cloud multi-user login.</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Today</h2></div>
+          <div class="card-b">
+            <div class="note" style="margin-bottom:10px;"><strong>Date:</strong> <span id="todayLabel"></span></div>
+            <div class="note" style="margin-bottom:10px;"><strong>Tip:</strong> Use “Half Bond Paper” when printing to save paper.</div>
+            <div class="note"><strong>Status flow:</strong> Prepared → For Approval → Approved → Check Issued → Released/Deposited → Cleared/Paid</div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- VOUCHER TAB -->
-    <div id="voucherView">
+    <div id="voucherView" class="hidden">
       <div class="grid-main">
         <div class="card">
           <div class="card-h">
@@ -626,9 +661,15 @@ async function sendCloudReset(){
   if(error){ showMsg('resetMsg','Reset failed: '+error.message,'err'); return; }
   showMsg('resetMsg','Password reset email sent. Check your inbox.','ok');
 }
+function showLoginPage(){
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+  if(location.hash !== '#/login') location.hash = '#/login';
+}
 async function logout(){
   try { const sb=getSupabaseClient(); if(sb) await sb.auth.signOut(); } catch(e){}
-  clearSession(); document.getElementById('appView').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden');
+  clearSession();
+  showLoginPage();
 }
 function enterApp(){
   document.getElementById('loginView').classList.add('hidden');
@@ -638,6 +679,8 @@ function enterApp(){
   document.getElementById('userPill').textContent='User: ' + name;
   loadDbSettingsToForm(); loadAccountSettingsToForm(); refreshDbStatus();
   renderRegister(); renderStats(); renderValidation();
+  const page=(location.hash.replace(/^#\/?/, '') || 'dashboard');
+  goPage(PAGES.includes(page) ? page : 'dashboard');
 }
 
 let currentOTP=null; let otpExpires=0; let otpPhone=null;
@@ -682,14 +725,32 @@ function verifyAndReset(){
 /* =========================
    NAV / TABS
    ========================= */
-function showTab(tab){
-  ['voucher','register','settings'].forEach(t=>{
-    document.getElementById(t+'View').classList.toggle('hidden', t!==tab);
-    document.getElementById('nav'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active', t===tab);
-  });
-  if(tab==='register') renderRegister();
-  if(tab==='settings'){ loadDbSettingsToForm(); loadAccountSettingsToForm(); }
+const PAGES = ['dashboard','voucher','register','settings'];
+function goPage(page){
+  if(!PAGES.includes(page)) page='dashboard';
+  const target = '#/' + page;
+  if(location.hash === target){ renderPage(page); } else { location.hash = target; }
 }
+function renderPage(page){
+  if(!PAGES.includes(page)) page='dashboard';
+  PAGES.forEach(p=>{
+    const view=document.getElementById(p+'View');
+    const nav=document.getElementById('nav'+p.charAt(0).toUpperCase()+p.slice(1));
+    if(view) view.classList.toggle('hidden', p!==page);
+    if(nav) nav.classList.toggle('active', p===page);
+  });
+  if(page==='register') renderRegister();
+  if(page==='settings'){ loadDbSettingsToForm(); loadAccountSettingsToForm(); }
+  if(page==='dashboard'){ const el=document.getElementById('todayLabel'); if(el) el.textContent = new Date().toLocaleDateString(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showTab(tab){ goPage(tab); }
+window.addEventListener('hashchange', () => {
+  const sess=getSession();
+  const page=(location.hash.replace(/^#\/?/, '') || 'dashboard');
+  if(!sess){ showLoginPage(); return; }
+  renderPage(page);
+});
 
 /* =========================
    DV CORE (from v1, improved)
@@ -941,7 +1002,7 @@ function newDV(){
   setFormData({ dvNo:nextDVNumber(), dvDate:today(), mode:'Check', status:'Prepared', preparedDate:today(), items:[{description:'',accountCode:'',amount:''}], ...keep });
   updateFooterDisplay(); renderValidation(); window.scrollTo({top:0,behavior:'smooth'});
 }
-function loadDV(dvNo){ const d=loadRegister().find(x=>x.dvNo===dvNo); if(!d) return; setFormData(d); renderValidation(); showTab('voucher'); window.scrollTo({top:0,behavior:'smooth'}); }
+function loadDV(dvNo){ const d=loadRegister().find(x=>x.dvNo===dvNo); if(!d) return; setFormData(d); renderValidation(); goPage('voucher'); window.scrollTo({top:0,behavior:'smooth'}); }
 async function deleteDV(dvNo){
   if(!confirm('Delete '+dvNo+'? This cannot be undone.')) return;
   saveRegister(loadRegister().filter(x=>x.dvNo!==dvNo));
@@ -1269,7 +1330,7 @@ function saveAccountSettings(){
 
   // restore session
   const sess=getSession();
-  if(sess && sess.username){ enterApp(); }
+  if(sess && sess.username){ enterApp(); } else { showLoginPage(); }
   // PWA service worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -1280,6 +1341,13 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
 
 
 
