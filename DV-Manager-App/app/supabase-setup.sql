@@ -1,4 +1,4 @@
--- DV Manager - Supabase SECURE setup (multi-user, global access)
+﻿-- DV Manager - Supabase SECURE setup (multi-user, global access)
 -- Run this in Supabase SQL Editor.
 
 create table if not exists public.dv_records (
@@ -7,6 +7,7 @@ create table if not exists public.dv_records (
   dv_no text not null,
   dv_date date,
   payee text,
+  account_name text,
   purpose text,
   mode text,
   check_no text,

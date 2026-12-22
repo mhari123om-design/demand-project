@@ -135,11 +135,47 @@
     @media (max-width:1100px){.grid-main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.vhead{grid-template-columns:1fr}.meta{text-align:left}.meta .mr{justify-content:flex-start}.meta label{text-align:left}.sigs{grid-template-columns:repeat(2,1fr)}.totals{grid-template-columns:1fr}}
     @media (max-width:700px){.form-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.sigs{grid-template-columns:1fr}}
     @media print{
-      body{background:#fff}.no-print,.login-wrap{display:none !important}
-      .shell{max-width:none;padding:0}.card{border:none;box-shadow:none}.card-h{display:none}.card-b{padding:0}
-      .voucher{border:none;padding:0}.stats,.nav,#settingsView,#registerView .card-h .toolbar,.how-card{display:none !important}
-      .row-del,.add-row-btn{display:none !important}.particulars .act-col{display:none}
+      body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .no-print,.login-wrap,.nav,.stats,#settingsView,#registerView,#dashboardView,.how-card{display:none !important}
+      .shell{max-width:none;padding:0;margin:0}
+      .card{border:none;box-shadow:none;border-radius:0}
+      .card-h{display:none !important}
+      .card-b{padding:0}
+      .voucher{border:1px solid #999;padding:10px;min-height:auto}
+      .vhead{padding-bottom:6px;margin-bottom:8px}
+      .vtitle h3{font-size:18px}
+      .company .name{font-size:14px}
+      .company input{font-size:11px}
+      .meta input{padding:2px 4px;font-size:12px;width:140px}
+      .form-grid{gap:6px 10px;margin-bottom:8px}
+      .field label{font-size:10px;margin-bottom:2px}
+      .field input,.field select,.field textarea{padding:4px 6px;font-size:11px;min-height:auto}
+      .field textarea{min-height:28px}
+      .particulars th,.particulars td{padding:4px 6px;font-size:11px}
+      .particulars td input{font-size:11px;padding:1px}
+      .totals{margin-top:6px;gap:8px}
+      .aw .box{min-height:24px;padding:6px;font-size:11px}
+      .total-box table td{padding:3px 6px;font-size:12px}
+      .sigs{margin-top:14px;gap:10px}
+      .sig .line{min-height:26px}
+      .sig .line input{font-size:11px}
+      .sig .d input{font-size:10px}
+      .vfoot{margin-top:8px;padding-top:6px;font-size:9px}
+      .row-del,.add-row-btn{display:none !important}
+      .particulars .act-col{display:none !important}
+      #voucherView .grid-main{display:block}
+      #voucherView .grid-main > div:last-child{display:none !important}
+      .validationBox,#validationBox{display:none !important}
     }
+    @media print{
+      body.print-half .voucher{padding:8px}
+      body.print-half .vtitle h3{font-size:16px}
+      body.print-half .field textarea{min-height:22px}
+      body.print-half .sigs{margin-top:10px}
+      body.print-half .sig .line{min-height:20px}
+    }
+    @page { size: auto; margin: 8mm; }
+    body.print-half { }
   </style>
 </head>
 <body>
@@ -259,7 +295,12 @@
             <div class="row no-print">
               <button onclick="newDV()">+ New DV</button>
               <button class="primary" onclick="saveDV()">Save / Mark DV</button>
-              <button onclick="window.print()">Print / Save as PDF</button>
+              <select id="printMode" style="padding:10px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;">
+                <option value="full">Print: Full Page</option>
+                <option value="half">Print: Half Bond Paper</option>
+              </select>
+              <button onclick="printDV()">Print / Save as PDF</button>
+              <button onclick="exportCSV()">Download Summary (CSV)</button>
             </div>
           </div>
           <div class="card-b">
@@ -282,6 +323,7 @@
 
               <div class="form-grid">
                 <div class="field"><label for="payee">Payee</label><input id="payee" placeholder="Name of payee / supplier / employee" /></div>
+                <div class="field"><label for="accountName">Account Name (as per Bank) <span class="small muted">(if different)</span></label><input id="accountName" placeholder="Bank account name (leave blank if same as payee)" /></div>
                 <div class="field"><label for="mode">Mode of Payment</label>
                   <select id="mode"><option>Check</option><option>Cash</option><option>Bank Transfer</option><option>Other</option></select>
                 </div>
@@ -386,7 +428,7 @@
               <option>Prepared</option><option>For Approval</option><option>Approved</option><option>Check Issued</option>
               <option>Released/Deposited</option><option>Cleared/Paid</option><option>Returned</option><option>On Hold</option>
             </select>
-            <button onclick="exportCSV()">Export CSV</button>
+            <button onclick="exportCSV()">Download Summary (CSV)</button>
             <button onclick="backupData()">Backup (JSON)</button>
             <button onclick="document.getElementById('restoreInput2').click()">Import/Restore</button>
             <input id="restoreInput2" type="file" accept=".json,.csv" style="display:none" onchange="importData(event)" />
@@ -717,6 +759,7 @@ function getFormData(opts={}){
     dvNo:document.getElementById('dvNo').value.trim(),
     dvDate:document.getElementById('dvDate').value,
     payee:document.getElementById('payee').value.trim(),
+    accountName:document.getElementById('accountName').value.trim(),
     mode:document.getElementById('mode').value,
     checkNo:document.getElementById('checkNo').value.trim(),
     checkDate:document.getElementById('checkDate').value,
@@ -745,6 +788,7 @@ function setFormData(d){
   document.getElementById('dvNo').value=d.dvNo||nextDVNumber();
   document.getElementById('dvDate').value=d.dvDate||today();
   document.getElementById('payee').value=d.payee||'';
+  document.getElementById('accountName').value=d.accountName||'';
   document.getElementById('mode').value=d.mode||'Check';
   document.getElementById('checkNo').value=d.checkNo||'';
   document.getElementById('checkDate').value=d.checkDate||'';
@@ -906,7 +950,7 @@ function renderRegister(){
   const q=(document.getElementById('search').value||'').toLowerCase().trim();
   const fs=document.getElementById('filterStatus').value;
   const list=loadRegister().filter(d=>{
-    const hay=[d.dvNo,d.payee,d.purpose,d.checkNo,d.remarks].join(' ').toLowerCase();
+    const hay=[d.dvNo,d.payee,d.accountName,d.purpose,d.checkNo,d.remarks].join(' ').toLowerCase();
     return (!q || hay.includes(q)) && (!fs || d.status===fs);
   });
   const tbody=document.getElementById('registerBody');
@@ -942,10 +986,27 @@ function renderStats(){
 /* =========================
    EXPORT / IMPORT / BACKUP
    ========================= */
+function printDV(){
+  const mode = document.getElementById('printMode').value;
+  document.body.classList.toggle('print-half', mode === 'half');
+  document.body.classList.toggle('print-full', mode !== 'half');
+  let style = document.getElementById('printPageStyle');
+  if(!style){ style = document.createElement('style'); style.id='printPageStyle'; document.head.appendChild(style); }
+  // Half bond paper: 8.5in x 5.5in (half of US letter). User can also choose Fit in print dialog.
+  style.textContent = mode === 'half'
+    ? '@media print { @page { size: 8.5in 5.5in; margin: 5mm; } body.print-half .voucher{max-height:none;} }'
+    : '@media print { @page { size: auto; margin: 8mm; } }';
+  setTimeout(() => { window.print(); }, 80);
+}
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-half','print-full');
+  const style = document.getElementById('printPageStyle'); if(style) style.textContent='@media print { @page { size: auto; margin: 8mm; } }';
+});
+
 function exportCSV(){
   const list=loadRegister(); if(!list.length){ alert('No saved records to export.'); return; }
-  const headers=['DV No','Date','Payee','Purpose','Mode of Payment','Check No','Check Date','Total Amount','Status','Remarks','Prepared By','Checked By','Approved By','Received By','Cleared Date','Days Outstanding','Saved At'];
-  const rows=list.map(d=>[d.dvNo,d.dvDate,d.payee,d.purpose,d.mode,d.checkNo,d.checkDate,d.total,d.status,d.remarks,d.preparedBy,d.checkedBy,d.approvedBy,d.receivedBy,d.clearedDate,daysOutstanding(d),d.savedAt]);
+  const headers=['DV No','Date','Payee','Account Name (Bank)','Purpose','Mode of Payment','Check No','Check Date','Total Amount','Status','Remarks','Prepared By','Checked By','Approved By','Received By','Cleared Date','Days Outstanding','Saved At'];
+  const rows=list.map(d=>[d.dvNo,d.dvDate,d.payee,d.accountName||'',d.purpose,d.mode,d.checkNo,d.checkDate,d.total,d.status,d.remarks,d.preparedBy,d.checkedBy,d.approvedBy,d.receivedBy,d.clearedDate,daysOutstanding(d),d.savedAt]);
   const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
   downloadBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}),'DV_Register_'+today()+'.csv');
 }
@@ -971,7 +1032,7 @@ function importData(event){
           const r=rows[i]; if(!r.length || r.every(c=>!String(c||'').trim())) continue;
           const dvNo=r[idx('dv no')]||r[idx('dvno')]||r[idx('dv number')]||('DV-IMPORT-'+Date.now()+'-'+i);
           const rec={
-            dvNo:String(dvNo).trim(), dvDate:r[idx('date')]||today(), payee:r[idx('payee')]||'', purpose:r[idx('purpose')]||'',
+            dvNo:String(dvNo).trim(), dvDate:r[idx('date')]||today(), payee:r[idx('payee')]||'', accountName:r[idx('account name (bank)')]||r[idx('account name')]||'', purpose:r[idx('purpose')]||'',
             mode:r[idx('mode of payment')]||'Check', checkNo:r[idx('check no')]||'', checkDate:r[idx('check date')]||'',
             total:parseFloat(String(r[idx('total amount')]||r[idx('amount')]||'0').replace(/[^0-9.\-]/g,''))||0,
             status:r[idx('status')]||'Prepared', remarks:r[idx('remarks')]||'', preparedBy:r[idx('prepared by')]||'', checkedBy:r[idx('checked by')]||'',
@@ -1079,7 +1140,7 @@ async function toCloudRow(d){
   const userId = await getCurrentUserId();
   return {
     user_id: userId || undefined,
-    dv_no:d.dvNo, dv_date:d.dvDate||null, payee:d.payee||'', purpose:d.purpose||'', mode:d.mode||'', check_no:d.checkNo||'',
+    dv_no:d.dvNo, dv_date:d.dvDate||null, payee:d.payee||'', account_name:d.accountName||'', purpose:d.purpose||'', mode:d.mode||'', check_no:d.checkNo||'',
     check_date:d.checkDate||null, total_amount:Number(d.total||0), status:d.status||'', remarks:d.remarks||'',
     prepared_by:d.preparedBy||'', checked_by:d.checkedBy||'', approved_by:d.approvedBy||'', received_by:d.receivedBy||'',
     cleared_date:d.clearedDate||null, payload:d, updated_at:new Date().toISOString()
@@ -1088,7 +1149,7 @@ async function toCloudRow(d){
 function fromCloudRow(r){
   const p=r.payload||{};
   return Object.assign({}, p, {
-    dvNo:r.dv_no||p.dvNo, dvDate:r.dv_date||p.dvDate, payee:r.payee||p.payee, purpose:r.purpose||p.purpose, mode:r.mode||p.mode,
+    dvNo:r.dv_no||p.dvNo, dvDate:r.dv_date||p.dvDate, payee:r.payee||p.payee, accountName:r.account_name||p.accountName||'', purpose:r.purpose||p.purpose, mode:r.mode||p.mode,
     checkNo:r.check_no||p.checkNo, checkDate:r.check_date||p.checkDate, total:Number(r.total_amount ?? p.total ?? 0), status:r.status||p.status,
     remarks:r.remarks||p.remarks, preparedBy:r.prepared_by||p.preparedBy, checkedBy:r.checked_by||p.checkedBy, approvedBy:r.approved_by||p.approvedBy,
     receivedBy:r.received_by||p.receivedBy, clearedDate:r.cleared_date||p.clearedDate, savedAt:p.savedAt || r.updated_at || new Date().toISOString()
@@ -1181,9 +1242,9 @@ function saveAccountSettings(){
   if(document.getElementById('preparedBy').value && !document.getElementById('preparedDate').value) document.getElementById('preparedDate').value=today();
 
   // wire listeners
-  ['dvNo','payee','companyName','checkNo'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>updateFooterDisplay()));
+  ['dvNo','payee','accountName','companyName','checkNo'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('input', ()=>updateFooterDisplay());});
   ['approvedBy','approvedDate','checkNo','checkDate','receivedDate','clearedDate','mode'].forEach(id=>{ document.getElementById(id).addEventListener('input', autoMarkFromFields); document.getElementById(id).addEventListener('change', autoMarkFromFields); });
-  ['dvNo','dvDate','payee','purpose','remarks','status','preparedBy','checkedBy','companyName','companyAddress','companyContact','preparedDate','checkedDate'].forEach(id=>{ document.getElementById(id).addEventListener('input', renderValidation); document.getElementById(id).addEventListener('change', renderValidation); });
+  ['dvNo','dvDate','payee','accountName','purpose','remarks','status','preparedBy','checkedBy','companyName','companyAddress','companyContact','preparedDate','checkedDate'].forEach(id=>{ const el=document.getElementById(id); if(!el) return; el.addEventListener('input', renderValidation); el.addEventListener('change', renderValidation); });
   ['companyName','companyAddress','companyContact','preparedBy','checkedBy','approvedBy'].forEach(id=>{ document.getElementById(id).addEventListener('change', saveDefaultsFromForm); });
 
   // Enter to login
@@ -1204,4 +1265,9 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
+
+
+
+
 
