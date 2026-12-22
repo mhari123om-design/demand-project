@@ -202,8 +202,45 @@
   </style>
 </head>
 <body>
+  <!-- SETUP / SECURITY -->
+  <div id="setupView" class="login-wrap hidden">
+    <div class="login-card" style="max-width:860px;grid-template-columns:1fr;">
+      <div class="login-form" style="padding:34px 28px;">
+        <div style="text-align:center;margin-bottom:18px;">
+          <div class="logo" style="margin:0 auto 12px auto;width:64px;height:64px;font-size:20px;">DV</div>
+          <div style="font-size:12px;color:#6b7280;letter-spacing:.08em;text-transform:uppercase;">Disbursement Voucher Manager</div>
+          <h2 style="margin:10px 0 6px;">Welcome to Version 2</h2>
+          <p style="margin:0;color:#5f6f82;">Quick security setup before login</p>
+        </div>
+
+        <div class="note" style="margin-bottom:14px;">
+          <strong>1) How will you use this app?</strong>
+          <div style="margin-top:10px;display:grid;gap:8px;">
+            <label style="display:flex;gap:10px;align-items:flex-start;"><input type="radio" name="useType" value="personal"> <span><strong>Personal Use</strong><br><span class="small muted">Only for my personal record/work on my own device.</span></span></label>
+            <label style="display:flex;gap:10px;align-items:flex-start;"><input type="radio" name="useType" value="official"> <span><strong>Official / Global Use</strong><br><span class="small muted">For office/team/official use with secure access.</span></span></label>
+          </div>
+        </div>
+
+        <div class="note" style="margin-bottom:14px;">
+          <strong>2) Which device are you using?</strong>
+          <div style="margin-top:10px;display:grid;gap:8px;">
+            <label style="display:flex;gap:10px;align-items:center;"><input type="radio" name="deviceType" value="desktop"> <span>PC / Desktop</span></label>
+            <label style="display:flex;gap:10px;align-items:center;"><input type="radio" name="deviceType" value="mobile"> <span>Mobile</span></label>
+            <label style="display:flex;gap:10px;align-items:center;"><input type="radio" name="deviceType" value="tablet"> <span>Tablet</span></label>
+          </div>
+        </div>
+
+        <div id="setupMsg" class="msg"></div>
+        <div class="row" style="justify-content:center;margin-top:8px;">
+          <button class="primary" onclick="saveSetup()">Continue to Login</button>
+        </div>
+        <p class="small muted" style="text-align:center;margin-top:14px;">Your selection helps apply the right security and display settings.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- LOGIN -->
-  <div id="loginView" class="login-wrap">
+  <div id="loginView" class="login-wrap hidden">
     <div class="login-card">
       <div>
         <div class="ph-bar"></div>
@@ -675,8 +712,27 @@ async function sendCloudReset(){
   if(error){ showMsg('resetMsg','Reset failed: '+error.message,'err'); return; }
   showMsg('resetMsg','Password reset email sent. Check your inbox.','ok');
 }
+function getSetup(){ return loadJSON('dv_setup_v2', null); }
+function saveSetup(){
+  const useType = (document.querySelector('input[name="useType"]:checked')||{}).value || '';
+  const deviceType = (document.querySelector('input[name="deviceType"]:checked')||{}).value || '';
+  if(!useType || !deviceType){ showMsg('setupMsg','Please answer both questions to continue.','err'); return; }
+  saveJSON('dv_setup_v2', { useType, deviceType, savedAt: new Date().toISOString() });
+  hideMsg('setupMsg');
+  showLoginPage();
+}
+function showSetupPage(){
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('setupView').classList.remove('hidden');
+  const s=getSetup()||{};
+  if(s.useType){ const el=document.querySelector('input[name="useType"][value="'+s.useType+'"]'); if(el) el.checked=true; }
+  if(s.deviceType){ const el=document.querySelector('input[name="deviceType"][value="'+s.deviceType+'"]'); if(el) el.checked=true; }
+  if(location.hash !== '#/setup') location.hash = '#/setup';
+}
 function showLoginPage(){
   document.getElementById('appView').classList.add('hidden');
+  document.getElementById('setupView').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
   if(location.hash !== '#/login') location.hash = '#/login';
 }
@@ -687,6 +743,7 @@ async function logout(){
 }
 function enterApp(){
   document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('setupView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
   const sess=getSession();
   const name = (sess && (sess.username || sess.user || 'admin')) || 'admin';
@@ -762,6 +819,8 @@ function showTab(tab){ goPage(tab); }
 window.addEventListener('hashchange', () => {
   const sess=getSession();
   const page=(location.hash.replace(/^#\/?/, '') || 'dashboard');
+  const setup=getSetup();
+  if(!setup || !setup.useType || !setup.deviceType){ showSetupPage(); return; }
   if(!sess){ showLoginPage(); return; }
   renderPage(page);
 });
@@ -1343,9 +1402,11 @@ function saveAccountSettings(){
   renderRegister(); renderStats(); renderValidation(); refreshDbStatus();
 
   // restore session
-  // Login compulsory on open
+  // Security setup + login compulsory on open
   clearSession();
-  showLoginPage();
+  const setup = getSetup();
+  if(!setup || !setup.useType || !setup.deviceType){ showSetupPage(); }
+  else { showLoginPage(); }
   // PWA service worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -1356,6 +1417,9 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
+
+
 
 
 
