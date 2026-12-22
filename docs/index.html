@@ -141,41 +141,49 @@
       .card{border:none;box-shadow:none;border-radius:0}
       .card-h{display:none !important}
       .card-b{padding:0}
-      .voucher{border:1px solid #999;padding:10px;min-height:auto}
-      .vhead{padding-bottom:6px;margin-bottom:8px}
-      .vtitle h3{font-size:18px}
-      .company .name{font-size:14px}
-      .company input{font-size:11px}
-      .meta input{padding:2px 4px;font-size:12px;width:140px}
-      .form-grid{gap:6px 10px;margin-bottom:8px}
-      .field label{font-size:10px;margin-bottom:2px}
-      .field input,.field select,.field textarea{padding:4px 6px;font-size:11px;min-height:auto}
-      .field textarea{min-height:28px}
-      .particulars th,.particulars td{padding:4px 6px;font-size:11px}
-      .particulars td input{font-size:11px;padding:1px}
-      .totals{margin-top:6px;gap:8px}
-      .aw .box{min-height:24px;padding:6px;font-size:11px}
-      .total-box table td{padding:3px 6px;font-size:12px}
-      .sigs{margin-top:14px;gap:10px}
-      .sig .line{min-height:26px}
-      .sig .line input{font-size:11px}
-      .sig .d input{font-size:10px}
-      .vfoot{margin-top:8px;padding-top:6px;font-size:9px}
+      .voucher{border:1px solid #999;padding:8px;min-height:auto}
+      .vhead{padding-bottom:4px;margin-bottom:6px;gap:6px}
+      .vtitle h3{font-size:16px}
+      .vtitle p{font-size:10px;margin-top:2px}
+      .company .name{font-size:13px}
+      .company input{font-size:10px;padding:1px 0}
+      .meta .mr{margin-bottom:3px}
+      .meta input{padding:2px 4px;font-size:11px;width:130px}
+      .form-grid{gap:4px 8px;margin-bottom:6px}
+      .field label{font-size:9px;margin-bottom:1px}
+      .field input,.field select,.field textarea{padding:3px 5px;font-size:10px;min-height:auto}
+      .field textarea{min-height:22px}
+      .particulars th,.particulars td{padding:3px 5px;font-size:10px}
+      .particulars td input{font-size:10px;padding:1px}
+      .particulars .acct{width:110px}
+      .particulars .amt{width:120px}
+      .totals{margin-top:4px;gap:8px;grid-template-columns:1fr 220px}
+      .aw .box{min-height:20px;padding:4px 6px;font-size:10px}
+      .total-box table td{padding:2px 6px;font-size:11px}
+      .sigs{margin-top:10px;gap:8px}
+      .sig{font-size:10px}
+      .sig .line{min-height:20px;margin-bottom:4px}
+      .sig .line input{font-size:10px}
+      .sig .d{margin-top:4px}
+      .sig .d input{font-size:9px;width:90px}
+      .vfoot{margin-top:6px;padding-top:4px;font-size:8px}
       .row-del,.add-row-btn{display:none !important}
       .particulars .act-col{display:none !important}
       #voucherView .grid-main{display:block}
       #voucherView .grid-main > div:last-child{display:none !important}
       .validationBox,#validationBox{display:none !important}
+      /* allow extra lines naturally */
+      .particulars td{white-space:normal;word-break:break-word}
     }
     @media print{
-      body.print-half .voucher{padding:8px}
-      body.print-half .vtitle h3{font-size:16px}
-      body.print-half .field textarea{min-height:22px}
-      body.print-half .sigs{margin-top:10px}
-      body.print-half .sig .line{min-height:20px}
+      body.print-half .voucher{padding:6px}
+      body.print-half .vtitle h3{font-size:15px}
+      body.print-half .field textarea{min-height:18px}
+      body.print-half .sigs{margin-top:8px}
+      body.print-half .sig .line{min-height:18px}
+      body.print-half .totals{grid-template-columns:1fr 200px}
     }
-    @page { size: auto; margin: 8mm; }
-    body.print-half { }
+    @page { size: auto; margin: 6mm; }
   </style>
 </head>
 <body>
@@ -992,10 +1000,10 @@ function printDV(){
   document.body.classList.toggle('print-full', mode !== 'half');
   let style = document.getElementById('printPageStyle');
   if(!style){ style = document.createElement('style'); style.id='printPageStyle'; document.head.appendChild(style); }
-  // Half bond paper: 8.5in x 5.5in (half of US letter). User can also choose Fit in print dialog.
+  // Half bond paper: 8.5in x 5.5in (half short bond/letter). Extra rows will continue if needed.
   style.textContent = mode === 'half'
-    ? '@media print { @page { size: 8.5in 5.5in; margin: 5mm; } body.print-half .voucher{max-height:none;} }'
-    : '@media print { @page { size: auto; margin: 8mm; } }';
+    ? '@media print { @page { size: 8.5in 5.5in; margin: 4mm; } body.print-half .voucher{max-height:none;} }'
+    : '@media print { @page { size: auto; margin: 6mm; } }';
   setTimeout(() => { window.print(); }, 80);
 }
 window.addEventListener('afterprint', () => {
@@ -1265,6 +1273,8 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
+
 
 
 
