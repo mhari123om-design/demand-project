@@ -188,6 +188,17 @@
       body.print-half .totals{grid-template-columns:1fr 200px}
     }
     @page { size: auto; margin: 6mm; }
+    @media print{
+      body.print-white .voucher, body.print-white .voucher *{background:#fff !important;color:#111 !important;box-shadow:none !important}
+      body.print-white .vhead{border-bottom:2px solid #555 !important}
+      body.print-white .particulars th, body.print-white .particulars td, body.print-white .total-box .grand, body.print-white .sig .line{border-color:#666 !important}
+      body.print-color .vhead{border-bottom:3px solid #1c69d4 !important}
+      body.print-color .particulars th{background:#f3f8ff !important}
+      body.print-bw, body.print-bw *{filter:grayscale(100%) !important;-webkit-filter:grayscale(100%) !important}
+      body.print-bw .voucher, body.print-bw .voucher *{background:#fff !important;color:#000 !important;box-shadow:none !important}
+      body.print-bw .vhead{border-bottom:2px solid #000 !important}
+      body.print-bw .particulars th, body.print-bw .particulars td, body.print-bw .total-box .grand, body.print-bw .sig .line{border-color:#000 !important}
+    }
   </style>
 </head>
 <body>
@@ -346,6 +357,11 @@
               <select id="printMode" style="padding:10px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;">
                 <option value="full">Print: Full Page</option>
                 <option value="half">Print: Half Bond Paper</option>
+              </select>
+              <select id="printTheme" style="padding:10px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;">
+                <option value="white">Print Theme: White (Clean)</option>
+                <option value="color">Print Theme: Color</option>
+                <option value="bw">Print Theme: Black & White</option>
               </select>
               <button onclick="printDV()">Print / Save as PDF</button>
               <button onclick="exportCSV()">Download Summary (CSV)</button>
@@ -1340,6 +1356,9 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
+
+
 
 
 
