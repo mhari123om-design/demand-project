@@ -211,8 +211,9 @@
         </div>
       </div>
       <div class="login-form">
-        <h2>Sign in</h2>
-        <p>Secure access to the DV workspace (local or global cloud login).</p>
+        <h2>Welcome to Version 2</h2>
+        <p style="margin-bottom:6px;color:#1c69d4;font-weight:600;">DV Manager — Secure Workspace</p>
+        <p>Sign in to continue. (Login is required to access the project.)</p>
 
         <div class="field">
           <label>Login Mode</label>
@@ -1326,8 +1327,9 @@ function saveAccountSettings(){
   renderRegister(); renderStats(); renderValidation(); refreshDbStatus();
 
   // restore session
-  const sess=getSession();
-  if(sess && sess.username){ enterApp(); } else { showLoginPage(); }
+  // Login compulsory on open
+  clearSession();
+  showLoginPage();
   // PWA service worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -1338,6 +1340,7 @@ function saveAccountSettings(){
 </script>
 </body>
 </html>
+
 
 
 
