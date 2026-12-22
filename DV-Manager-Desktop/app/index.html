@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root{
-      --blue:#1c69d4; --blue-2:#0653b6; --red:#d62828; --gold:#1c69d4;
+      --blue:#1c69d4; --blue-2:#0653b6; --red:#d62828; --gold:#f4c400;
       --ink:#111318; --muted:#6b7280; --line:#dbe4ee; --bg:#f5f7fa; --paper:#ffffff;
       --teal:#1c69d4; --ok:#16a34a; --warn:#d97706; --danger:#dc2626;
       --shadow:0 10px 30px rgba(17,19,24,.08); --radius:10px;
@@ -138,10 +138,27 @@
     .toolbar input,.toolbar select{padding:10px 12px;border:1px solid #d7e1ee;border-radius:10px;font-size:13px}
     .note{padding:13px 14px;border-radius:12px;background:#ffffff;border:1px solid #e6edf5;font-size:13px;color:#475569}
 
+    /* Setup-driven display refinements (visual only, no workflow change) */
+    body.device-mobile .topbar{padding:14px}
+    body.device-mobile .nav{gap:6px}
+    body.device-mobile .nav button{padding:9px 12px;font-size:13px}
+    body.device-mobile .toolbar{width:100%}
+    body.device-mobile .toolbar input,body.device-mobile .toolbar select{flex:1 1 140px}
+    body.device-tablet .nav button{padding:10px 15px}
+    body.use-official .topbar{border-left-width:8px}
+    body.use-official .login-form .note{border-left:3px solid #1c69d4}
+
+    /* In-app dialogs (replaces native alert/confirm) */
+    .modal-overlay{position:fixed;inset:0;background:rgba(17,19,24,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9999;backdrop-filter:blur(3px)}
+    .modal-box{width:100%;max-width:480px;background:#fff;border:1px solid #dbe4ee;border-top:5px solid #1c69d4;border-radius:16px;box-shadow:0 24px 60px rgba(17,19,24,.22);padding:24px}
+    .modal-box h3{margin:0 0 10px;font-size:18px;color:#111318}
+    .modal-msg{white-space:pre-wrap;font-size:14px;color:#374151;line-height:1.55;max-height:55vh;overflow:auto}
+    .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
     @media (max-width:1100px){.grid-main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.login-card{grid-template-columns:1fr}.login-hero{min-height:auto}.vhead{grid-template-columns:1fr}.meta{text-align:left}.meta .mr{justify-content:flex-start}.meta label{text-align:left}.sigs{grid-template-columns:repeat(2,1fr)}.totals{grid-template-columns:1fr}}
     @media (max-width:700px){.form-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.sigs{grid-template-columns:1fr}.topbar,.card-b,.card-h,.login-form,.login-hero{padding-left:16px;padding-right:16px}.voucher{padding:14px}.app-title h1{font-size:20px}}    @media print{
       body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .no-print,.login-wrap,.nav,.stats,#settingsView,#registerView,#dashboardView,.how-card{display:none !important}
+      .no-print,.login-wrap,.nav,.stats,#settingsView,#registerView,#dashboardView,.how-card,.modal-overlay{display:none !important}
       .shell{max-width:none;padding:0;margin:0}
       .card{border:none;box-shadow:none;border-radius:0}
       .card-h{display:none !important}
@@ -193,7 +210,9 @@
       body.print-white .vhead{border-bottom:2px solid #555 !important}
       body.print-white .particulars th, body.print-white .particulars td, body.print-white .total-box .grand, body.print-white .sig .line{border-color:#666 !important}
       body.print-color .vhead{border-bottom:3px solid #1c69d4 !important}
-      body.print-color .particulars th{background:#f3f8ff !important}
+      body.print-color .particulars th{background:#f3f8ff !important;color:#0653b6 !important}
+      body.print-color .vtitle h3{color:#0653b6 !important}
+      body.print-color .vhead{border-bottom-color:#1c69d4 !important}
       body.print-bw, body.print-bw *{filter:grayscale(100%) !important;-webkit-filter:grayscale(100%) !important}
       body.print-bw .voucher, body.print-bw .voucher *{background:#fff !important;color:#000 !important;box-shadow:none !important}
       body.print-bw .vhead{border-bottom:2px solid #000 !important}
@@ -255,7 +274,7 @@
             <li>Works on Windows or Mac (desktop-style app)</li>
             <li>Local storage + optional cloud database connectivity</li>
           </ul>
-          <p style="margin-top:22px;font-size:12px;color:rgba(255,255,255,.75)">Made with care for Finance Officers & Bookkeepers.</p>
+          <p style="margin-top:22px;font-size:12px;color:#4b5b70">Made with care for Finance Officers & Bookkeepers.</p>
         </div>
       </div>
       <div class="login-form">
@@ -307,6 +326,17 @@
             <div class="row"><button class="primary" onclick="sendCloudReset()">Send Password Reset Email</button></div>
           </div>
           <div id="resetMsg" class="msg"></div>
+        </div>
+
+        <div id="officialTip" class="note hidden" style="margin-top:10px;border-left:3px solid #1c69d4;">
+          <strong>Official mode:</strong> For team/official use, configure Supabase Cloud in Settings and use Secure Cloud Login so each user gets private records.
+        </div>
+
+        <div id="recoveryBox" class="hidden" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+          <h3 style="margin:0 0 8px;font-size:16px;">Set a new password</h3>
+          <div class="field"><label>New Password</label><input id="recoverPass" type="password" placeholder="Min 6 characters" /></div>
+          <div class="row"><button class="primary" onclick="completeCloudReset()">Update Password</button></div>
+          <div id="recoverMsg" class="msg"></div>
         </div>
 
         <div class="note" style="margin-top:18px;">
@@ -375,6 +405,7 @@
           <div class="card-h"><h2>Today</h2></div>
           <div class="card-b">
             <div class="note" style="margin-bottom:10px;"><strong>Date:</strong> <span id="todayLabel"></span></div>
+            <div class="note" style="margin-bottom:10px;"><strong>Setup Mode:</strong> <span id="setupBadge">Personal Mode • Desktop</span></div>
             <div class="note" style="margin-bottom:10px;"><strong>Tip:</strong> Use “Half Bond Paper” when printing to save paper.</div>
             <div class="note"><strong>Status flow:</strong> Prepared → For Approval → Approved → Check Issued → Released/Deposited → Cleared/Paid</div>
           </div>
@@ -605,7 +636,45 @@
     </div>
   </div>
 
+  <!-- IN-APP DIALOG -->
+  <div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modalTitle">DV Manager</h3>
+      <div id="modalMsg" class="modal-msg"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" onclick="closeModal(false)">Cancel</button>
+        <button id="modalOk" class="primary" onclick="closeModal(true)">OK</button>
+      </div>
+    </div>
+  </div>
+
 <script>
+/* =========================
+   IN-APP DIALOGS
+   ========================= */
+let modalResolver=null;
+function openModal(message,title='DV Manager',confirm=false){
+  return new Promise(resolve=>{
+    modalResolver=resolve;
+    document.getElementById('modalTitle').textContent=title;
+    document.getElementById('modalMsg').textContent=String(message||'');
+    document.getElementById('modalCancel').classList.toggle('hidden',!confirm);
+    document.getElementById('modalOk').textContent=confirm?'Continue':'OK';
+    document.getElementById('modalOverlay').classList.remove('hidden');
+    (confirm?document.getElementById('modalCancel'):document.getElementById('modalOk')).focus();
+  });
+}
+function closeModal(result){
+  const el=document.getElementById('modalOverlay');
+  if(el.classList.contains('hidden')) return;
+  el.classList.add('hidden');
+  const r=modalResolver; modalResolver=null;
+  if(r) r(!!result);
+}
+function uiAlert(msg,title='Notice'){ return openModal(msg,title,false); }
+function uiConfirm(msg,title='Please confirm'){ return openModal(msg,title,true); }
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape') closeModal(false); });
+
 /* =========================
    SIMPLE APP STATE / STORAGE
    ========================= */
@@ -627,11 +696,63 @@ function loadAuth(){
   saveJSON(AUTH_KEY, def); return def;
 }
 function saveAuth(a){ saveJSON(AUTH_KEY, a); }
+function newSalt(){
+  if(window.crypto && window.crypto.getRandomValues){
+    return Array.from(window.crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  return Date.now().toString(16)+Math.random().toString(16).slice(2);
+}
+function sha256Hex(text){
+  if(window.crypto && window.crypto.subtle){
+    return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+      .then(buf=>Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''));
+  }
+  // Non-secure context fallback (some file:// browsers): salted multi-round hash, never plaintext.
+  let h1=0x811c9dc5, h2=0x9e3779b9;
+  for(let r=0;r<7;r++){
+    for(let i=0;i<text.length;i++){
+      const c=text.charCodeAt(i)+r;
+      h1=Math.imul(h1^c,0x01000193)>>>0;
+      h2=Math.imul(h2+c,0x85ebca6b)>>>0;
+    }
+  }
+  return Promise.resolve('fnv:'+(h1>>>0).toString(16).padStart(8,'0')+(h2>>>0).toString(16).padStart(8,'0'));
+}
+function safeEqual(a,b){
+  a=String(a||''); b=String(b||'');
+  if(a.length!==b.length) return false;
+  let diff=0;
+  for(let i=0;i<a.length;i++) diff|=a.charCodeAt(i)^b.charCodeAt(i);
+  return diff===0;
+}
+function hashPassword(password,salt){ return sha256Hex(salt+':'+password); }
+async function verifyPassword(password,auth){
+  if(auth.passHash && auth.salt) return safeEqual(await hashPassword(password,auth.salt), auth.passHash);
+  return password === (auth.password||''); // legacy plaintext, migrated on successful login
+}
+async function ensureHashedAuth(password){
+  const a=loadAuth();
+  const salt=a.salt||newSalt();
+  a.salt=salt; a.passHash=await hashPassword(password,salt);
+  delete a.password;
+  saveAuth(a);
+  return a;
+}
 function setSession(sess){
   if(typeof sess === 'string') sess = { username: sess, mode:'local' };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({at:new Date().toISOString()}, sess||{})));
+  const at=Date.now();
+  const expiresAt=at + (sess.mode==='supabase' ? 12*60*60*1000 : 8*60*60*1000);
+  const token=(window.crypto && window.crypto.getRandomValues)
+    ? Array.from(window.crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('')
+    : Math.random().toString(16).slice(2);
+  localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({at:new Date(at).toISOString(),expiresAt,token}, sess||{})));
 }
-function getSession(){ return loadJSON(SESSION_KEY, null); }
+function getSession(){
+  const s=loadJSON(SESSION_KEY, null);
+  if(!s) return null;
+  if(s.expiresAt && Date.now()>s.expiresAt){ clearSession(); return null; }
+  return s;
+}
 function clearSession(){ localStorage.removeItem(SESSION_KEY); }
 
 function today(){ const d=new Date(); const off=d.getTimezoneOffset(); return new Date(d.getTime()-off*60000).toISOString().slice(0,10); }
@@ -664,18 +785,42 @@ function toggleAuthMode(){
   hideMsg('loginMsg');
 }
 function showReset(){ document.getElementById('resetBox').classList.toggle('hidden'); toggleAuthMode(); }
-function doLogin(){
+let loginFailures=0, loginLockUntil=0;
+async function doLogin(){
+  if(Date.now()<loginLockUntil){
+    showMsg('loginMsg','Too many failed attempts. Please wait '+Math.ceil((loginLockUntil-Date.now())/1000)+' second(s).','err');
+    return;
+  }
   const u=document.getElementById('loginUser').value.trim();
   const p=document.getElementById('loginPass').value;
   const auth=loadAuth();
-  if(u===auth.username && p===auth.password){
+  if(u===auth.username && await verifyPassword(p,auth)){
+    loginFailures=0;
+    if(auth.password!==undefined) await ensureHashedAuth(p); // upgrade legacy plaintext password
     setSession({username:auth.username, mode:'local'});
     document.getElementById('loginPass').value='';
     hideMsg('loginMsg');
     enterApp();
   } else {
-    showMsg('loginMsg','Invalid username or password.','err');
+    loginFailures++;
+    if(loginFailures>=5){
+      loginLockUntil=Date.now()+30*1000; loginFailures=0;
+      showMsg('loginMsg','Too many failed attempts. Login locked for 30 seconds.','err');
+    } else {
+      showMsg('loginMsg','Invalid username or password. ('+(5-loginFailures)+' attempt(s) left)','err');
+    }
   }
+}
+async function completeCloudReset(){
+  const pass=document.getElementById('recoverPass').value;
+  const sb=getSupabaseClient();
+  if(!sb){ showMsg('recoverMsg','Supabase not configured on this device.','err'); return; }
+  if(!pass || pass.length<6){ showMsg('recoverMsg','New password must be at least 6 characters.','err'); return; }
+  const { error }=await sb.auth.updateUser({ password: pass });
+  if(error){ showMsg('recoverMsg','Could not update password: '+error.message,'err'); return; }
+  showMsg('recoverMsg','Password updated. You can now sign in.','ok');
+  document.getElementById('recoveryBox').classList.add('hidden');
+  document.getElementById('recoverPass').value='';
 }
 async function doCloudLogin(){
   const email=document.getElementById('loginEmail').value.trim();
@@ -713,11 +858,23 @@ async function sendCloudReset(){
   showMsg('resetMsg','Password reset email sent. Check your inbox.','ok');
 }
 function getSetup(){ return loadJSON('dv_setup_v2', null); }
+function applySetupDisplay(){
+  const s=getSetup()||{};
+  document.body.classList.remove('device-desktop','device-mobile','device-tablet','use-personal','use-official');
+  const dev=['desktop','mobile','tablet'].includes(s.deviceType)?s.deviceType:'desktop';
+  const use=s.useType==='official'?'official':'personal';
+  document.body.classList.add('device-'+dev, 'use-'+use);
+  const badge=document.getElementById('setupBadge');
+  if(badge) badge.textContent=(use==='official'?'Official Mode':'Personal Mode')+' • '+(dev==='tablet'?'Tablet':(dev==='mobile'?'Mobile':'Desktop'));
+  const tip=document.getElementById('officialTip');
+  if(tip) tip.classList.toggle('hidden', use!=='official');
+}
 function saveSetup(){
   const useType = (document.querySelector('input[name="useType"]:checked')||{}).value || '';
   const deviceType = (document.querySelector('input[name="deviceType"]:checked')||{}).value || '';
   if(!useType || !deviceType){ showMsg('setupMsg','Please answer both questions to continue.','err'); return; }
   saveJSON('dv_setup_v2', { useType, deviceType, savedAt: new Date().toISOString() });
+  applySetupDisplay();
   hideMsg('setupMsg');
   showLoginPage();
 }
@@ -779,7 +936,7 @@ async function sendOTP(){
     document.getElementById('otpHint').textContent='Local test code shown.';
   }
 }
-function verifyAndReset(){
+async function verifyAndReset(){
   const code=document.getElementById('resetOtp').value.trim();
   const newPass=document.getElementById('resetNewPass').value;
   const auth=loadAuth();
@@ -787,7 +944,7 @@ function verifyAndReset(){
   if(Date.now() > otpExpires){ showMsg('resetMsg','OTP expired. Please request a new one.','err'); return; }
   if(code !== currentOTP){ showMsg('resetMsg','Invalid OTP code.','err'); return; }
   if(!newPass || newPass.length < 6){ showMsg('resetMsg','New password must be at least 6 characters.','err'); return; }
-  auth.password=newPass; saveAuth(auth);
+  await ensureHashedAuth(newPass);
   currentOTP=null; otpPhone=null; otpExpires=0;
   document.getElementById('resetOtp').value=''; document.getElementById('resetNewPass').value='';
   showMsg('resetMsg','Password updated successfully. You can now login.','ok');
@@ -1012,8 +1169,6 @@ function getValidationState(d){
   if(!d.approvedBy && ['Approved','Check Issued','Released/Deposited','Cleared/Paid'].includes(d.status)) warnings.push('Approved By is blank.');
   if(!d.checkDate && d.checkNo) warnings.push('Check date is missing.');
   const list=loadRegister();
-  const dupDV=list.find(x=>x.dvNo===d.dvNo);
-  if(dupDV) warnings.push('DV number already exists (saving will update that record).');
   if(d.checkNo){ const dupCheck=list.find(x=>x.checkNo && x.checkNo.toLowerCase()===d.checkNo.toLowerCase() && x.dvNo!==d.dvNo); if(dupCheck) warnings.push('Check number already used by '+dupCheck.dvNo+'.'); }
   return {errors,warnings};
 }
@@ -1031,22 +1186,23 @@ function renderValidation(){
 
 async function saveDV(){
   const d=getFormData();
+  let cloudNote='';
   const {errors,warnings}=getValidationState(d);
-  if(errors.length){ alert('Please fix before saving:\n- '+errors.join('\n- ')); return; }
-  if(warnings.length){ if(!confirm('Warning:\n- '+warnings.join('\n- ')+'\n\nSave anyway?')) return; }
+  if(errors.length){ await uiAlert('Please fix before saving:\n- '+errors.join('\n- '),'Check required fields'); return; }
+  if(warnings.length){ if(!await uiConfirm('Warning:\n- '+warnings.join('\n- ')+'\n\nSave anyway?','Warnings')) return; }
   const list=loadRegister();
   const idx=list.findIndex(x=>x.dvNo===d.dvNo);
-  if(idx>=0){ if(!confirm('DV '+d.dvNo+' already exists. Update this record?')) return; d.createdAt=list[idx].createdAt||list[idx].savedAt; list[idx]=d; }
+  if(idx>=0){ if(!await uiConfirm('DV '+d.dvNo+' already exists. Update this record?','Update existing DV')) return; d.createdAt=list[idx].createdAt||list[idx].savedAt; list[idx]=d; }
   else { d.createdAt=d.savedAt; list.unshift(d); }
   saveRegister(list);
   commitDVNumber(d.dvNo);
   saveDefaultsFromForm();
   renderRegister(); renderStats(); renderValidation();
-  updateFooterDisplay((idx>=0?'Updated':'Saved')+' '+new Date().toLocaleString());
 
-  // cloud sync (best effort)
-  await upsertCloudRecord(d).catch(()=>{});
-  alert('DV '+d.dvNo+' '+(idx>=0?'updated':'saved')+' as "'+d.status+'".');
+  // cloud sync (best effort, visible hint if it fails)
+  try { await upsertCloudRecord(d); } catch(e){ console.warn('Cloud sync failed:',e); cloudNote=' | Cloud sync pending'; }
+  updateFooterDisplay((idx>=0?'Updated':'Saved')+' '+new Date().toLocaleString()+cloudNote);
+  await uiAlert('DV '+d.dvNo+' '+(idx>=0?'updated':'saved')+' as "'+d.status+'".','Saved');
 }
 
 function saveDefaultsFromForm(){
@@ -1077,20 +1233,20 @@ function newDV(){
 }
 function loadDV(dvNo){ const d=loadRegister().find(x=>x.dvNo===dvNo); if(!d) return; setFormData(d); renderValidation(); goPage('voucher'); window.scrollTo({top:0,behavior:'smooth'}); }
 async function deleteDV(dvNo){
-  if(!confirm('Delete '+dvNo+'? This cannot be undone.')) return;
+  if(!await uiConfirm('Delete '+dvNo+'? This cannot be undone.','Delete DV')) return;
   saveRegister(loadRegister().filter(x=>x.dvNo!==dvNo));
   renderRegister(); renderStats(); renderValidation();
-  await deleteCloudRecord(dvNo).catch(()=>{});
+  try { await deleteCloudRecord(dvNo); } catch(e){ console.warn('Cloud delete failed:',e); }
 }
-function clearAllData(){
-  if(!confirm('Clear ALL local DV records on this device/browser? This cannot be undone.')) return;
+async function clearAllData(){
+  if(!await uiConfirm('Clear ALL local DV records on this device/browser? This cannot be undone.','Clear local data')) return;
   localStorage.removeItem(STORAGE_KEY);
   const s=loadSettings(); saveSettings({companyName:s.companyName||'',companyAddress:s.companyAddress||'',companyContact:s.companyContact||'',preparedBy:s.preparedBy||'',checkedBy:s.checkedBy||'',approvedBy:s.approvedBy||'', dbMode:s.dbMode, dbUrl:s.dbUrl, dbKey:s.dbKey, dbTable:s.dbTable, year:undefined, seq:undefined});
   renderRegister(); renderStats(); newDV();
 }
 
 function daysOutstanding(d){
-  if(!d || d.clearedDate) return 0;
+  if(!d || d.clearedDate) return '';
   const base=d.checkDate || d.dvDate; if(!base) return '';
   const start=new Date(base+'T00:00:00'); const now=new Date(today()+'T00:00:00');
   const diff=Math.round((now-start)/86400000); return diff>=0?diff:'';
@@ -1107,7 +1263,7 @@ function renderRegister(){
     const out=daysOutstanding(d); const outText=(out===''?'':out+' day'+(out===1?'':'s'));
     const outStyle=(typeof out==='number' && out>30 && !d.clearedDate)?'color:#b91c1c;font-weight:700;':'color:#6b7280;';
     return `<tr>
-      <td><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">${escapeHtml(d.dvNo)}</button></td>
+      <td><button class="link-btn" data-dv="${escapeHtml(d.dvNo)}" onclick="loadDV(this.dataset.dv)">${escapeHtml(d.dvNo)}</button></td>
       <td>${escapeHtml(d.dvDate||'')}</td>
       <td>${escapeHtml(d.payee||'')}</td>
       <td title="${escapeHtml(d.purpose||'')}">${escapeHtml((d.purpose||'').slice(0,40))}${(d.purpose||'').length>40?'â€¦':''}</td>
@@ -1116,7 +1272,7 @@ function renderRegister(){
       <td><span class="status-badge ${statusClass(d.status||'')}" style="font-size:11px;">${escapeHtml(d.status||'')}</span></td>
       <td style="${outStyle}">${escapeHtml(outText)}</td>
       <td title="${escapeHtml(d.remarks||'')}">${escapeHtml((d.remarks||'').slice(0,28))}${(d.remarks||'').length>28?'â€¦':''}</td>
-      <td class="no-print"><button class="link-btn" onclick="loadDV('${escapeHtml(d.dvNo)}')">Open</button> <span class="muted">|</span> <button class="link-btn" style="color:#b91c1c" onclick="deleteDV('${escapeHtml(d.dvNo)}')">Delete</button></td>
+      <td class="no-print"><button class="link-btn" data-dv="${escapeHtml(d.dvNo)}" onclick="loadDV(this.dataset.dv)">Open</button> <span class="muted">|</span> <button class="link-btn" style="color:#b91c1c" data-dv="${escapeHtml(d.dvNo)}" onclick="deleteDV(this.dataset.dv)">Delete</button></td>
     </tr>`;
   }).join('');
   document.getElementById('registerEmpty').style.display=list.length?'none':'block';
@@ -1137,23 +1293,28 @@ function renderStats(){
    ========================= */
 function printDV(){
   const mode = document.getElementById('printMode').value;
+  const theme = (document.getElementById('printTheme') && document.getElementById('printTheme').value) || 'white';
   document.body.classList.toggle('print-half', mode === 'half');
   document.body.classList.toggle('print-full', mode !== 'half');
+  document.body.classList.toggle('print-white', theme === 'white');
+  document.body.classList.toggle('print-color', theme === 'color');
+  document.body.classList.toggle('print-bw', theme === 'bw');
   let style = document.getElementById('printPageStyle');
   if(!style){ style = document.createElement('style'); style.id='printPageStyle'; document.head.appendChild(style); }
-  // Half bond paper: 8.5in x 5.5in (half short bond/letter). Extra rows will continue if needed.
+  // Top-level @page is respected more reliably than @page nested inside @media.
+  // Half bond paper: 8.5in x 5.5in. Extra rows continue naturally on additional pages.
   style.textContent = mode === 'half'
-    ? '@media print { @page { size: 8.5in 5.5in; margin: 4mm; } body.print-half .voucher{max-height:none;} }'
-    : '@media print { @page { size: auto; margin: 6mm; } }';
+    ? '@page { size: 8.5in 5.5in; margin: 4mm; }'
+    : '@page { size: auto; margin: 6mm; }';
   setTimeout(() => { window.print(); }, 80);
 }
 window.addEventListener('afterprint', () => {
-  document.body.classList.remove('print-half','print-full');
-  const style = document.getElementById('printPageStyle'); if(style) style.textContent='@media print { @page { size: auto; margin: 8mm; } }';
+  document.body.classList.remove('print-half','print-full','print-white','print-color','print-bw');
+  const style = document.getElementById('printPageStyle'); if(style) style.textContent='@page { size: auto; margin: 6mm; }';
 });
 
-function exportCSV(){
-  const list=loadRegister(); if(!list.length){ alert('No saved records to export.'); return; }
+async function exportCSV(){
+  const list=loadRegister(); if(!list.length){ await uiAlert('No saved records to export.'); return; }
   const headers=['DV No','Date','Payee','Account Name (Bank)','Purpose','Mode of Payment','Check No','Check Date','Total Amount','Status','Remarks','Prepared By','Checked By','Approved By','Received By','Cleared Date','Days Outstanding','Saved At'];
   const rows=list.map(d=>[d.dvNo,d.dvDate,d.payee,d.accountName||'',d.purpose,d.mode,d.checkNo,d.checkDate,d.total,d.status,d.remarks,d.preparedBy,d.checkedBy,d.approvedBy,d.receivedBy,d.clearedDate,daysOutstanding(d),d.savedAt]);
   const csv=[headers,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -1168,11 +1329,11 @@ function downloadBlob(blob, filename){ const url=URL.createObjectURL(blob); cons
 function importData(event){
   const file=event.target.files && event.target.files[0]; if(!file) return;
   const reader=new FileReader();
-  reader.onload=function(e){
+  reader.onload=async function(e){
     try{
       const text=String(e.target.result||'');
       if(file.name.toLowerCase().endsWith('.csv')){
-        const rows=parseCSV(text); if(rows.length<2){ alert('CSV file is empty.'); return; }
+        const rows=parseCSV(text); if(rows.length<2){ await uiAlert('CSV file is empty.'); return; }
         const headers=rows[0].map(h=>h.trim().toLowerCase());
         const idx=(name)=>headers.indexOf(name.toLowerCase());
         const list=loadRegister();
@@ -1192,21 +1353,21 @@ function importData(event){
           const ex=list.findIndex(x=>x.dvNo===rec.dvNo); if(ex>=0) list[ex]=Object.assign({},list[ex],rec); else list.push(rec);
           added++;
         }
-        saveRegister(list); renderRegister(); renderStats(); alert('Imported '+added+' record(s) from CSV.');
+        saveRegister(list); renderRegister(); renderStats(); await uiAlert('Imported '+added+' record(s) from CSV.','Import complete');
       } else {
         const payload=JSON.parse(text);
         const list=Array.isArray(payload.register)?payload.register:(Array.isArray(payload)?payload:null);
-        if(!list){ alert('Invalid backup file.'); return; }
-        if(!confirm('Restore/merge backup? Existing records with same DV No. will be updated.')) return;
+        if(!list){ await uiAlert('Invalid backup file.'); return; }
+        if(!await uiConfirm('Restore/merge backup? Existing records with same DV No. will be updated.','Restore backup')) return;
         const current=loadRegister();
         for(const rec of list){ const i=current.findIndex(x=>x.dvNo===rec.dvNo); if(i>=0) current[i]=rec; else current.push(rec); }
         // sort newest first by savedAt
         current.sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
         saveRegister(current);
         if(payload.settings && typeof payload.settings==='object'){ const s=loadSettings(); saveSettings(Object.assign({},s,payload.settings)); applyDefaults(); }
-        renderRegister(); renderStats(); alert('Backup imported/restored ('+list.length+' record(s)).');
+        renderRegister(); renderStats(); await uiAlert('Backup imported/restored ('+list.length+' record(s)).','Restore complete');
       }
-    } catch(err){ console.error(err); alert('Could not import file.'); }
+    } catch(err){ console.error(err); await uiAlert('Could not import file.','Import error'); }
     finally { event.target.value=''; }
   };
   reader.readAsText(file);
@@ -1310,8 +1471,8 @@ async function upsertCloudRecord(d){
   const row = await toCloudRow(d);
   const headers = await supabaseHeaders();
   let res=await fetch(url,{method:'POST',headers,body:JSON.stringify([row])});
-  if(!res.ok){
-    // fallback for old schema without user_id unique
+  if(!res.ok && !row.user_id){
+    // fallback only for legacy anon schema (no authenticated user_id)
     const url2=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
     res=await fetch(url2,{method:'POST',headers,body:JSON.stringify([row])});
   }
@@ -1319,7 +1480,9 @@ async function upsertCloudRecord(d){
 }
 async function deleteCloudRecord(dvNo){
   const c=getDbConfig(); if(c.mode!=='supabase' || !c.url || !c.key) return;
-  const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?dv_no=eq.'+encodeURIComponent(dvNo);
+  const userId=await getCurrentUserId();
+  let url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?dv_no=eq.'+encodeURIComponent(dvNo);
+  if(userId) url+='&user_id=eq.'+encodeURIComponent(userId);
   const headers = await supabaseHeaders();
   const res=await fetch(url,{method:'DELETE',headers});
   if(!res.ok) throw new Error(await res.text());
@@ -1335,7 +1498,7 @@ async function syncToCloud(){
       const headers = await supabaseHeaders();
       let url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=user_id,dv_no';
       let res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
-      if(!res.ok){
+      if(!res.ok && !chunk[0]?.user_id){
         url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?on_conflict=dv_no';
         res=await fetch(url,{method:'POST',headers,body:JSON.stringify(chunk)});
       }
@@ -1349,7 +1512,9 @@ async function loadFromCloud(){
   if(c.mode!=='supabase' || !c.url || !c.key){ showMsg('dbMsg','Set Database Mode to Supabase and enter URL + key first.','err'); return; }
   try{
     const headers = await supabaseHeaders();
-    const url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=*';
+    const userId=await getCurrentUserId();
+    let url=c.url.replace(/\/$/,'')+'/rest/v1/'+encodeURIComponent(c.table)+'?select=*';
+    if(userId) url+='&user_id=eq.'+encodeURIComponent(userId);
     const res=await fetch(url,{headers});
     if(!res.ok) throw new Error(await res.text());
     const rows=await res.json();
@@ -1366,7 +1531,7 @@ async function loadFromCloud(){
    ACCOUNT SETTINGS
    ========================= */
 function loadAccountSettingsToForm(){ const a=loadAuth(); document.getElementById('setUsername').value=a.username||'admin'; document.getElementById('setPhone').value=a.phone||''; document.getElementById('setSmsWebhook').value=a.smsWebhook||''; document.getElementById('setNewPassword').value=''; }
-function saveAccountSettings(){
+async function saveAccountSettings(){
   const a=loadAuth();
   const u=document.getElementById('setUsername').value.trim();
   const phone=document.getElementById('setPhone').value.trim();
@@ -1374,8 +1539,10 @@ function saveAccountSettings(){
   const webhook=document.getElementById('setSmsWebhook').value.trim();
   if(!u){ showMsg('acctMsg','Username is required.','err'); return; }
   if(pass && pass.length<6){ showMsg('acctMsg','New password must be at least 6 characters.','err'); return; }
-  a.username=u; a.phone=phone; a.smsWebhook=webhook; if(pass) a.password=pass;
-  saveAuth(a); setSession(a.username); document.getElementById('userPill').textContent='User: '+a.username;
+  a.username=u; a.phone=phone; a.smsWebhook=webhook;
+  saveAuth(a);
+  if(pass) await ensureHashedAuth(pass);
+  setSession({username:u, mode:'local'}); document.getElementById('userPill').textContent='User: '+u;
   document.getElementById('setNewPassword').value='';
   showMsg('acctMsg','Account settings saved.','ok');
 }
@@ -1385,6 +1552,7 @@ function saveAccountSettings(){
    ========================= */
 (function init(){
   loadAuth(); // ensure default exists
+  applySetupDisplay();
   // Prepare form defaults
   setFormData({dvNo:nextDVNumber(), dvDate:today(), mode:'Check', status:'Prepared', preparedDate:today(), items:[{description:'',accountCode:'',amount:''}]});
   applyDefaults();
@@ -1407,6 +1575,20 @@ function saveAccountSettings(){
   const setup = getSetup();
   if(!setup || !setup.useType || !setup.deviceType){ showSetupPage(); }
   else { showLoginPage(); }
+  // Supabase password recovery flow
+  try {
+    const sb=getSupabaseClient();
+    if(sb && sb.auth && sb.auth.onAuthStateChange){
+      sb.auth.onAuthStateChange((event)=>{
+        if(event==='PASSWORD_RECOVERY'){
+          showLoginPage();
+          document.getElementById('recoveryBox').classList.remove('hidden');
+          document.getElementById('loginView').scrollIntoView({behavior:'smooth'});
+        }
+      });
+    }
+  } catch(e){}
+
   // PWA service worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
